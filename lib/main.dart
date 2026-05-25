@@ -82,10 +82,8 @@ const List<int> colorValues = [
   0xFF156082,
   0xFF808080,
 ];
-
-const String poem = '''
-Apples
-
+String title = 'Apples';
+String poem = '''
 When I think of an apple,
 I think of the crunch
 as I munch,
@@ -104,6 +102,8 @@ or a turnover, crumble or pie,
 which is why,
 I do love them for lunch a la carte.
 ''';
+String footer = '(c)2026 Paul McLintic';
+bool centreImage = false;
 
 const int gridWidth = 50;
 const int gridHeight = 40;
@@ -137,20 +137,21 @@ class MyHomePage extends StatefulWidget {
 }
 
 class _MyHomePageState extends State<MyHomePage> {
-  Color mapLetterToColor(String s) {
+  /*Color mapLetterToColor(String s) {
     if (s.length != 1) {
       return Colors.white;
     }
     Color c = Colors.white;
+    String lowerS = s.toLowerCase();
     for (int i = 0; i < letters.length; i++) {
-      if (s == letters[i]) {
+      if (lowerS == letters[i]) {
         c = Color(colorValues[i]);
         break;
       }
     }
     print('(PP1)${s}....${c}');
     return c;
-  }
+  }*/
 
   void _showSnackBar(String message, IconData icon, {bool isError = false}) {
     ScaffoldMessenger.of(context).showSnackBar(
@@ -176,7 +177,7 @@ class _MyHomePageState extends State<MyHomePage> {
       final bytes = await _basicController.capturePng(pixelRatio: 2.0);
       setState(() => imageBytes = bytes);
       if (bytes != null) {
-        _showSnackBar('✅ Basic capture completed!', Icons.check_circle);
+        _showSnackBar('✅ Screen capture complete', Icons.check_circle);
       }
     } catch (e) {
       _showSnackBar('❌ Capture failed: $e', Icons.error, isError: true);
@@ -186,6 +187,73 @@ class _MyHomePageState extends State<MyHomePage> {
   TextEditingController? titleController = TextEditingController(text: '');
   TextEditingController? poemController = TextEditingController(text: '');
   TextEditingController? footerController = TextEditingController(text: '');
+  TextEditingController? boxWidthController = TextEditingController(
+    text: '1000',
+  );
+  TextEditingController? boxHeightController = TextEditingController(
+    text: '1000',
+  );
+  TextEditingController? filenameController = TextEditingController(text: 'poem');
+
+  Future<void> saveFile() async {
+    await _captureBasic();
+    print('(PP5)${imageBytes!.length}');
+    final dir = await getDownloadsDirectory();
+    final myImagePath = dir!.path + "/" + filenameController!.text + '.jpg';
+    File imageFile = File(myImagePath);
+    if (!await imageFile.exists()) {
+      imageFile.create(recursive: true);
+    }
+    await File(myImagePath).writeAsBytes(imageBytes!);
+  }
+
+
+  Widget showTextField({
+    String label = '',
+    String hint = '',
+    TextEditingController? controller,
+    bool isMultiLine = false,
+  }) {
+    return SizedBox(height: isMultiLine ? 100 : 50,
+      child: TextField(
+        style: TextStyle(fontSize: 12),
+        controller: controller,
+        maxLines: isMultiLine ? null : 1,
+        decoration: InputDecoration(
+          labelText: label,
+          labelStyle: FlutterFlowTheme.of(context).bodyMedium.override(
+            fontFamily: 'Lexend Deca',
+            color:  Colors.blue,
+            fontSize: 14.0,
+            fontWeight: FontWeight.normal,
+          ),
+          hintText: hint,
+          hintStyle: FlutterFlowTheme.of(context).bodyMedium.override(
+            fontFamily: 'Lexend Deca',
+            color: const Color(0xFF95A1AC),
+            fontSize: 14.0,
+            fontWeight: FontWeight.normal,
+          ),
+          enabledBorder: OutlineInputBorder(
+            borderSide: const BorderSide(color: Color(0xFFDBE2E7), width: 2.0),
+            borderRadius: BorderRadius.circular(8.0),
+          ),
+          focusedBorder: OutlineInputBorder(
+            borderSide: const BorderSide(color: Color(0x00000000), width: 2.0),
+            borderRadius: BorderRadius.circular(8.0),
+          ),
+          errorBorder: OutlineInputBorder(
+            borderSide: const BorderSide(color: Color(0x00000000), width: 2.0),
+            borderRadius: BorderRadius.circular(8.0),
+          ),
+          focusedErrorBorder: OutlineInputBorder(
+            borderSide: const BorderSide(color: Color(0x00000000), width: 2.0),
+            borderRadius: BorderRadius.circular(8.0),
+          ),
+        ),
+      ),
+    );
+  }
 
   void popup() {
     showDialog<bool>(
@@ -199,156 +267,64 @@ class _MyHomePageState extends State<MyHomePage> {
               content: Container(
                 width: MediaQuery.sizeOf(context).width * 0.85,
                 child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    TextField(
+                    showTextField(
+                      label: 'Box width (pixels)',
+                      hint: '1000',
+                      controller: boxWidthController,
+                    ),
+                    Divider(),
+                    showTextField(
+                      label: 'Box height (pixels)',
+                      hint: '1000',
+                      controller: boxHeightController,
+                    ),
+                    Divider(),
+                    showTextField(
+                      label: 'Title',
+                      hint: 'Poem title...',
                       controller: titleController,
-                      decoration: InputDecoration(
-                        labelText: 'Title',
-                        labelStyle: FlutterFlowTheme.of(context).bodyMedium
-                            .override(
-                              fontFamily: 'Lexend Deca',
-                              color: const Color(0xFF95A1AC),
-                              fontSize: 14.0,
-                              fontWeight: FontWeight.normal,
-                            ),
-                        hintText: 'Poem title...',
-                        hintStyle: FlutterFlowTheme.of(context).bodyMedium
-                            .override(
-                              fontFamily: 'Lexend Deca',
-                              color: const Color(0xFF95A1AC),
-                              fontSize: 14.0,
-                              fontWeight: FontWeight.normal,
-                            ),
-                        enabledBorder: OutlineInputBorder(
-                          borderSide: const BorderSide(
-                            color: Color(0xFFDBE2E7),
-                            width: 2.0,
-                          ),
-                          borderRadius: BorderRadius.circular(8.0),
-                        ),
-                        focusedBorder: OutlineInputBorder(
-                          borderSide: const BorderSide(
-                            color: Color(0x00000000),
-                            width: 2.0,
-                          ),
-                          borderRadius: BorderRadius.circular(8.0),
-                        ),
-                        errorBorder: OutlineInputBorder(
-                          borderSide: const BorderSide(
-                            color: Color(0x00000000),
-                            width: 2.0,
-                          ),
-                          borderRadius: BorderRadius.circular(8.0),
-                        ),
-                        focusedErrorBorder: OutlineInputBorder(
-                          borderSide: const BorderSide(
-                            color: Color(0x00000000),
-                            width: 2.0,
-                          ),
-                          borderRadius: BorderRadius.circular(8.0),
-                        ),
-                      ),
                     ),
                     Divider(),
                     Container(
                       constraints: BoxConstraints(maxHeight: 200),
-                      child: TextField(controller: poemController,
-                        maxLines: null,
-                        decoration: InputDecoration(
-                          labelText: 'Poem',
-                          labelStyle: FlutterFlowTheme.of(context).bodyMedium
-                              .override(
-                            fontFamily: 'Lexend Deca',
-                            color: const Color(0xFF95A1AC),
-                            fontSize: 14.0,
-                            fontWeight: FontWeight.normal,
-                          ),
-                          hintText: 'Enter poem text...',
-                          hintStyle: FlutterFlowTheme.of(context).bodyMedium
-                              .override(
-                            fontFamily: 'Lexend Deca',
-                            color: const Color(0xFF95A1AC),
-                            fontSize: 14.0,
-                            fontWeight: FontWeight.normal,
-                          ),
-                          enabledBorder: OutlineInputBorder(
-                            borderSide: const BorderSide(
-                              color: Color(0xFFDBE2E7),
-                              width: 2.0,
-                            ),
-                            borderRadius: BorderRadius.circular(8.0),
-                          ),
-                          focusedBorder: OutlineInputBorder(
-                            borderSide: const BorderSide(
-                              color: Color(0x00000000),
-                              width: 2.0,
-                            ),
-                            borderRadius: BorderRadius.circular(8.0),
-                          ),
-                          errorBorder: OutlineInputBorder(
-                            borderSide: const BorderSide(
-                              color: Color(0x00000000),
-                              width: 2.0,
-                            ),
-                            borderRadius: BorderRadius.circular(8.0),
-                          ),
-                          focusedErrorBorder: OutlineInputBorder(
-                            borderSide: const BorderSide(
-                              color: Color(0x00000000),
-                              width: 2.0,
-                            ),
-                            borderRadius: BorderRadius.circular(8.0),
-                          ),
-                        ),),
+                      child: showTextField(
+                        label: 'Poem',
+                        hint: 'Poem text..',
+                        controller: poemController,
+                        isMultiLine: true,
+                      ),
                     ),
                     Divider(),
-                    TextField(controller: footerController,
-                      decoration: InputDecoration(
-                        labelText: 'Footer',
-                        labelStyle: FlutterFlowTheme.of(context).bodyMedium
-                            .override(
-                          fontFamily: 'Lexend Deca',
-                          color: const Color(0xFF95A1AC),
-                          fontSize: 14.0,
-                          fontWeight: FontWeight.normal,
-                        ),
-                        hintText: 'Footer...',
-                        hintStyle: FlutterFlowTheme.of(context).bodyMedium
-                            .override(
-                          fontFamily: 'Lexend Deca',
-                          color: const Color(0xFF95A1AC),
-                          fontSize: 14.0,
-                          fontWeight: FontWeight.normal,
-                        ),
-                        enabledBorder: OutlineInputBorder(
-                          borderSide: const BorderSide(
-                            color: Color(0xFFDBE2E7),
-                            width: 2.0,
+                    showTextField(
+                      label: 'Footer',
+                      hint: 'Footer...',
+                      controller: footerController,
+                    ),
+
+                    Divider(),
+                    Container(
+                      width: 200,
+                      child: Row(
+                        children: [
+                          Checkbox(
+                            value: centreImage,
+                            onChanged: (value) {
+                              setState(() {
+                                centreImage = value!;
+                              });
+                            },
                           ),
-                          borderRadius: BorderRadius.circular(8.0),
-                        ),
-                        focusedBorder: OutlineInputBorder(
-                          borderSide: const BorderSide(
-                            color: Color(0x00000000),
-                            width: 2.0,
-                          ),
-                          borderRadius: BorderRadius.circular(8.0),
-                        ),
-                        errorBorder: OutlineInputBorder(
-                          borderSide: const BorderSide(
-                            color: Color(0x00000000),
-                            width: 2.0,
-                          ),
-                          borderRadius: BorderRadius.circular(8.0),
-                        ),
-                        focusedErrorBorder: OutlineInputBorder(
-                          borderSide: const BorderSide(
-                            color: Color(0x00000000),
-                            width: 2.0,
-                          ),
-                          borderRadius: BorderRadius.circular(8.0),
-                        ),
-                      ),),
+                          Text('Centre image?', style: TextStyle(color: Colors.blue)),
+                        ],
+                      ),
+                    ),
+                    showTextField(
+                      label: 'File name',
+                      hint: 'file name...',
+                      controller: filenameController,
+                    ),
                     ElevatedButton(
                       child: Text('Submit'),
                       onPressed: () {
@@ -367,7 +343,8 @@ class _MyHomePageState extends State<MyHomePage> {
 
   Future<void> generate() async {
     grid.clear();
-
+    poem = titleController!.text + '\n \n' + poemController!.text;
+    print('(PP60)${poem.length}....${poem}');
     int i = 0;
     for (int y = 0; y < gridHeight; y++) {
       List<Widget> row = [];
@@ -377,12 +354,13 @@ class _MyHomePageState extends State<MyHomePage> {
           break;
         }
         if (poem[i] == '\n') {
-          grid.add(Row(children: row));
+          print('(PP70)${row.length}');
+          grid.add(Row(mainAxisSize: MainAxisSize.min, children: row));
           i++;
           break;
         }
-        String p = poem[i];
-        Color c = Colors.grey;
+        String p = poem[i].toLowerCase();
+        Color c = Colors.white;
         for (int k = 0; k < letters.length; k++) {
           if (p == letters[k]) {
             c = Color(colorValues[k]);
@@ -397,7 +375,12 @@ class _MyHomePageState extends State<MyHomePage> {
               color: Colors.white,
               child: Column(
                 children: [
-                  Text(poem[i]),
+                  Text(
+                    poem[i],
+                    style: (y == 0)
+                        ? TextStyle(fontWeight: FontWeight.bold)
+                        : TextStyle(fontWeight: FontWeight.normal),
+                  ),
                   Expanded(
                     child: Container(width: cellWidth - 1, color: c),
                   ),
@@ -415,17 +398,11 @@ class _MyHomePageState extends State<MyHomePage> {
       // grid.add(Row(children: row));
       print('(PP4)${y}>${i}*${grid.length}');
     }
+    grid.add(Container(height: cellHeight));
+    grid.add(Text(footerController!.text));
     print('(PP2)${grid.length}');
     setState(() {});
-    await _captureBasic();
-    print('(PP5)${imageBytes!.length}');
-    final dir = await getDownloadsDirectory();
-    final myImagePath = dir!.path + "/poem.jpg";
-    File imageFile = File(myImagePath);
-    if (!await imageFile.exists()) {
-      imageFile.create(recursive: true);
-    }
-    await File(myImagePath).writeAsBytes(imageBytes!);
+
   }
 
   // static Map<int, Color> colorMap = {1: Colors.amber, 2: Colors.lime};
@@ -439,17 +416,26 @@ class _MyHomePageState extends State<MyHomePage> {
           ElevatedButton(onPressed: popup, child: Text('Setup')),
           SizedBox(width: 20),
           ElevatedButton(onPressed: generate, child: Text('Generate')),
+          SizedBox(width: 20),
+          ElevatedButton(onPressed: saveFile, child: Text('Save')),
         ],
       ),
       body: Center(
         child: WidgetsToImage(
           controller: _basicController,
           child: Container(
-            width: 1000,
-            // height: 500,
-            child: Column(children: grid),
+            width: double.tryParse(boxWidthController!.text) ?? 1000,
+            height: double.tryParse(boxHeightController!.text) ?? 1000,
+
+            child: Column(
+              children: grid,
+              crossAxisAlignment: centreImage
+                  ? CrossAxisAlignment.center
+                  : CrossAxisAlignment.start,
+            ),
             decoration: BoxDecoration(
               border: Border.all(width: 1, color: Colors.black),
+              color: Colors.white,
             ),
           ),
         ),
